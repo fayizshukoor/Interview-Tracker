@@ -1,5 +1,6 @@
 import express from 'express';
 import cors from 'cors';
+import { env } from './config/env.js';
 
 import candidateRoutes from './modules/candidates/candidate.routes.js';
 import questionRoutes from './modules/questions/question.routes.js';
@@ -16,9 +17,20 @@ import { pool } from './config/db.js';
 
 const app = express();
 
+const configuredOrigins = (env.corsOrigin ?? '')
+  .split(',')
+  .map((o) => o.trim().replace(/\/+$/, ''))
+  .filter(Boolean);
+
+const allowedOrigins = new Set([
+  'http://localhost:5173',
+  'http://127.0.0.1:5173',
+  ...configuredOrigins,
+]);
+
 // Expose X-Total-Count so the frontend can read pagination totals from responses
 app.use(cors({
-  origin: ['http://localhost:5173', 'http://127.0.0.1:5173'],
+  origin: [...allowedOrigins],
   exposedHeaders: ['X-Total-Count'],
 }));
 app.use(express.json());

@@ -34,14 +34,26 @@ function toCandidate(row: CandidateRow): Candidate {
  * Throws if the name already exists (UNIQUE constraint on candidates.name).
  */
 export async function create(name: string, ownerId?: string | null): Promise<Candidate> {
-  const { rows } = await pool.query<CandidateRow>(
-    `INSERT INTO candidates (name, owner_id)
-     VALUES ($1, $2)
-     RETURNING id, name, created_at, updated_at`,
-    [name, ownerId ?? null],
-  );
+  try {
+    const { rows } = await pool.query<CandidateRow>(
+      `INSERT INTO candidates (name, owner_id)
+       VALUES ($1, $2)
+       RETURNING id, name, created_at, updated_at`,
+      [name, ownerId ?? null],
+    );
 
-  return toCandidate(rows[0]!);
+    return toCandidate(rows[0]!);
+  } catch (err: unknown) {
+    if (
+      typeof err === 'object' &&
+      err !== null &&
+      'code' in err &&
+      (err as { code?: string }).code === '23505'
+    ) {
+      throw new Error(`Candidate "${name}" already exists.`);
+    }
+    throw err;
+  }
 }
 
 /**

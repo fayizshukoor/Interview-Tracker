@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { getApiErrorMessage } from '../api/client';
 import { getCandidates, createCandidate } from '../api/candidateApi';
 import type { Candidate } from '../types/candidate';
 
@@ -37,9 +38,7 @@ export default function CandidatesPage() {
       setName('');
       await fetchCandidates();
     } catch (err: unknown) {
-      const message =
-        err instanceof Error ? err.message : 'Failed to create candidate.';
-      setSubmitError(message);
+      setSubmitError(getApiErrorMessage(err, 'Failed to create candidate.'));
     } finally {
       setSubmitting(false);
     }
