@@ -67,8 +67,9 @@ export async function requestOtp(email: string): Promise<string> {
     if (emailService.isEmailConfigured()) {
         try {
             await emailService.sendOtpEmail(normalizedEmail, code);
-        } catch {
-            throw new Error('Unable to send the verification email. Check the SMTP configuration.');
+        } catch (err) {
+            console.error('[auth] Failed to send OTP email:', err);
+            throw new Error('Unable to send the verification email. Check the email service configuration.');
         }
     } else if (process.env['NODE_ENV'] !== 'production') {
         console.info(`[auth] OTP for ${normalizedEmail}: ${code}`);
