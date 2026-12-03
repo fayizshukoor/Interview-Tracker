@@ -34,6 +34,7 @@ export const env = {
   smtpUser: process.env['SMTP_USER'],
   smtpPassword: process.env['SMTP_PASSWORD'],
   smtpFrom: process.env['SMTP_FROM'],
-  resendApiKey: process.env['RESEND_API_KEY'],
-  resendFrom: process.env['RESEND_FROM'],
+  brevoApiKey: process.env['BREVO_API_KEY'],
+  brevoSenderEmail: process.env['BREVO_SENDER_EMAIL'],
+  brevoSenderName: process.env['BREVO_SENDER_NAME'] ?? 'Interview Tracker',
 };
