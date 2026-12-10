@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import PasswordToggleButton from '../components/PasswordToggleButton';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { getApiErrorMessage } from '../api/client';
@@ -32,6 +33,7 @@ export default function LoginPage() {
 
         try {
             await login(email.trim(), password);
+            sessionStorage.setItem('app_toast', 'Login successful!');
             navigate('/', { replace: true });
         } catch (err: unknown) {
             setError(getApiErrorMessage(err, 'Unable to log in.'));
@@ -41,10 +43,13 @@ export default function LoginPage() {
     }
 
     return (
-        <div className="card" style={{ maxWidth: 480, margin: '0 auto' }}>
-            <h1>Login</h1>
-            <p>Enter your email and password to access Interview Tracker.</p>
-            <form onSubmit={handleSubmit} style={{ display: 'grid', gap: '1rem' }}>
+        <div className="auth-wrapper">
+            <div className="card auth-card">
+                <div className="auth-header">
+                    <h1>Welcome back</h1>
+                    <p>Sign in to manage candidates, questions, and reviews.</p>
+                </div>
+                <form onSubmit={handleSubmit} noValidate style={{ display: 'grid', gap: '1rem' }}>
                 <label className="form-group">
                     <span className="form-label">Email</span>
                     <input
@@ -67,24 +72,28 @@ export default function LoginPage() {
                             onChange={(event) => setPassword(event.target.value)}
                             required
                             disabled={submitting}
-                            style={{ paddingRight: '3rem' }}
+                            style={{ paddingRight: '2.75rem' }}
                         />
-                        <button type="button" onClick={() => setShowPassword((visible) => !visible)} disabled={submitting} aria-label={showPassword ? 'Hide password' : 'Show password'} style={{ position: 'absolute', right: '0.5rem', top: '50%', transform: 'translateY(-50%)', border: 0, background: 'transparent', cursor: 'pointer', fontSize: '1.1rem' }}>
-                            {showPassword ? '◉' : '◌'}
-                        </button>
+                        <PasswordToggleButton
+                            visible={showPassword}
+                            disabled={submitting}
+                            onToggle={() => setShowPassword((visible) => !visible)}
+                        />
                     </div>
                 </label>
 
-                {error && <p style={{ color: 'red' }}>{error}</p>}
+                {error && <div className="alert alert-error" style={{ margin: 0 }}>{error}</div>}
 
-                <button type="submit" className="btn btn-primary" disabled={submitting}>
+                <button type="submit" className="btn btn-primary" disabled={submitting} style={{ width: '100%' }}>
                     {submitting ? 'Signing in…' : 'Sign in'}
                 </button>
             </form>
 
-            <p style={{ marginTop: '1rem' }}>
-                New here? <Link to="/register">Create an account</Link>.
+            <p style={{ marginTop: '1.25rem', marginBottom: 0, display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem', fontSize: '0.92rem' }}>
+                <span>New here? <Link to="/register">Create an account</Link>.</span>
+                <Link to="/forgot-password">Forgot password?</Link>
             </p>
+            </div>
         </div>
     );
 }

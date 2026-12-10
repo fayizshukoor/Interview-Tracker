@@ -69,6 +69,17 @@ export async function authenticateUser(email: string, password: string): Promise
     return user;
 }
 
+export async function resetUserPassword(email: string, newPassword: string): Promise<void> {
+    const trimmedEmail = validateEmail(email);
+    validatePassword(newPassword);
+    const user = await userRepository.findByEmail(trimmedEmail);
+    if (!user) {
+        throw new Error('No account found with that email.');
+    }
+    const passwordHash = await bcrypt.hash(newPassword, 10);
+    await userRepository.updatePassword(user.id, passwordHash);
+}
+
 export async function getUserById(id: string): Promise<User | null> {
     return userRepository.findById(id);
 }

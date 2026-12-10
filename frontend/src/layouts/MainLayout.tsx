@@ -1,4 +1,4 @@
-import { NavLink, Outlet } from 'react-router-dom';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../hooks/useAuth';
 
@@ -12,10 +12,33 @@ const protectedLinks = [
 
 export default function MainLayout() {
   const { user, logout } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
   const profileMenuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const storedToast = sessionStorage.getItem('app_toast');
+    if (storedToast) {
+      sessionStorage.removeItem('app_toast');
+      setToastMessage(storedToast);
+      return;
+    }
+    const state = location.state as { toast?: string } | null;
+    if (state?.toast) {
+      setToastMessage(state.toast);
+      navigate(location.pathname, { replace: true, state: null });
+    }
+  }, [location, navigate]);
+
+  useEffect(() => {
+    if (!toastMessage) return;
+    const timer = window.setTimeout(() => setToastMessage(null), 3500);
+    return () => window.clearTimeout(timer);
+  }, [toastMessage]);
 
   useEffect(() => {
     if (!profileMenuOpen) return;
@@ -32,6 +55,11 @@ export default function MainLayout() {
 
   return (
     <div className="app-shell">
+      {toastMessage && (
+        <div role="status" aria-live="polite" className="alert alert-success otp-toast">
+          {toastMessage}
+        </div>
+      )}
       <header className="navbar">
         <NavLink to="/" className="navbar-brand">
           <span className="brand-icon">🎯</span>
@@ -48,36 +76,40 @@ export default function MainLayout() {
           <span /><span /><span />
         </button>
 
-        <nav className={'navbar-links' + (menuOpen ? ' navbar-links--open' : '')}>
-          {publicLinks.map(({ to, label }) => (
-            <NavLink
-              key={to}
-              to={to}
-              end={to === '/'}
-              className={({ isActive }) =>
-                'nav-link' + (isActive ? ' nav-link--active' : '')
-              }
-              onClick={() => setMenuOpen(false)}
-            >
-              {label}
-            </NavLink>
-          ))}
+        {user && (
+          <nav className={'navbar-links' + (menuOpen ? ' navbar-links--open' : '')} style={{ margin: '0 auto' }}>
+            <div className="navbar-pill">
+              {publicLinks.map(({ to, label }) => (
+                <NavLink
+                  key={to}
+                  to={to}
+                  end={to === '/'}
+                  className={({ isActive }) =>
+                    'nav-link' + (isActive ? ' nav-link--active' : '')
+                  }
+                  onClick={() => setMenuOpen(false)}
+                >
+                  {label}
+                </NavLink>
+              ))}
 
-          {user &&
-            protectedLinks.map(({ to, label }) => (
-              <NavLink
-                key={to}
-                to={to}
-                className={({ isActive }) =>
-                  'nav-link' + (isActive ? ' nav-link--active' : '')
-                }
-                onClick={() => setMenuOpen(false)}
-              >
-                {label}
-              </NavLink>
-            ))}
+              {protectedLinks.map(({ to, label }) => (
+                <NavLink
+                  key={to}
+                  to={to}
+                  className={({ isActive }) =>
+                    'nav-link' + (isActive ? ' nav-link--active' : '')
+                  }
+                  onClick={() => setMenuOpen(false)}
+                >
+                  {label}
+                </NavLink>
+              ))}
+            </div>
+          </nav>
+        )}
 
-          {user ? (
+        {user ? (
             <div ref={profileMenuRef} style={{ position: 'relative' }}>
               <button
                 type="button"
@@ -85,21 +117,39 @@ export default function MainLayout() {
                 aria-expanded={profileMenuOpen}
                 onClick={() => setProfileMenuOpen((open) => !open)}
                 style={{
-                  width: 36,
-                  height: 36,
-                  borderRadius: '50%',
-                  border: '1px solid rgba(255, 255, 255, 0.25)',
-                  background: 'var(--primary, #6366f1)',
+                  borderRadius: 999,
+                  border: '1px solid rgba(255, 255, 255, 0.18)',
+                  background: 'rgba(255, 255, 255, 0.08)',
                   color: '#fff',
-                  fontWeight: 700,
-                  fontSize: '0.95rem',
                   cursor: 'pointer',
+                  padding: '0.25rem 0.75rem 0.25rem 0.25rem',
                   display: 'inline-flex',
                   alignItems: 'center',
-                  justifyContent: 'center',
+                  gap: '0.55rem',
+                  textAlign: 'left',
                 }}
               >
-                {avatarInitial}
+                <span
+                  style={{
+                    width: 32,
+                    height: 32,
+                    borderRadius: '50%',
+                    background: 'linear-gradient(135deg, #6366f1, #8b5cf6)',
+                    color: '#fff',
+                    fontWeight: 700,
+                    fontSize: '0.9rem',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexShrink: 0,
+                  }}
+                >
+                  {avatarInitial}
+                </span>
+                <span style={{ display: 'grid', lineHeight: 1.15 }}>
+                  {user.name && <span style={{ fontSize: '0.82rem', fontWeight: 600 }}>{user.name}</span>}
+                  <span style={{ fontSize: '0.72rem', opacity: 0.78 }}>{user.email}</span>
+                </span>
               </button>
 
               {profileMenuOpen && (
@@ -136,29 +186,31 @@ export default function MainLayout() {
                 </div>
               )}
             </div>
-          ) : (
-            <>
-              <NavLink
-                to="/login"
-                className={({ isActive }) =>
-                  'nav-link' + (isActive ? ' nav-link--active' : '')
-                }
-                onClick={() => setMenuOpen(false)}
-              >
-                Login
-              </NavLink>
-              <NavLink
-                to="/register"
-                className={({ isActive }) =>
-                  'nav-link' + (isActive ? ' nav-link--active' : '')
-                }
-                onClick={() => setMenuOpen(false)}
-              >
-                Register
-              </NavLink>
-            </>
-          )}
-        </nav>
+        ) : (
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            <NavLink
+              to="/login"
+              className="nav-link"
+              style={{ color: 'rgba(226, 232, 240, 0.9)', padding: '0.4rem 0.85rem', borderRadius: 999 }}
+            >
+              Login
+            </NavLink>
+            <NavLink
+              to="/register"
+              className="nav-link"
+              style={{
+                color: '#fff',
+                background: 'linear-gradient(135deg, #6366f1, #8b5cf6)',
+                padding: '0.4rem 0.95rem',
+                borderRadius: 999,
+                fontWeight: 600,
+                boxShadow: '0 2px 10px rgba(99, 102, 241, 0.4)',
+              }}
+            >
+              Register
+            </NavLink>
+          </div>
+        )}
       </header>
 
       {logoutConfirmOpen && (

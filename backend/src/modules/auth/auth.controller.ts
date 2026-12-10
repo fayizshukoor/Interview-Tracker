@@ -112,7 +112,50 @@ export async function logout(req: Request, res: Response): Promise<void> {
 }
 
 export async function getCurrentUser(req: Request, res: Response): Promise<void> {
-    const authReq = req as Request & { user?: { id: string; email: string } };
+    const authReq = req as Request & { user?: { id: string; name?: string | null; email: string } };
     if (!authReq.user) { res.status(401).json({ error: 'Unauthorized.' }); return; }
     res.status(200).json(publicUser(authReq.user));
+}
+
+export async function forgotPassword(req: Request, res: Response): Promise<void> {
+    try {
+        const email = field(req.body, 'email');
+        if (typeof email !== 'string' || !email.trim()) { res.status(400).json({ error: 'Email is required.' }); return; }
+        const normalizedEmail = userService.validateEmail(email);
+        const code = await authService.requestOtp(normalizedEmail);
+        const response: { message: string; otp?: string } = { message: 'Verification code sent.' };
+        if (process.env['NODE_ENV'] !== 'production') response.otp = code;
+        res.status(200).json(response);
+    } catch (err) {
+        const message = err instanceof Error ? err.message : 'Unexpected error.';
+        if (message.includes('valid email') || message.includes('wait')) { logAuthError(req, err, 400); res.status(400).json({ error: message }); }
+        else { logAuthError(req, err, 503); res.status(503).json({ error: message.includes('SMTP') || message.includes('email service') ? message : 'Unable to send verification email right now.' }); }
+    }
+}
+
+export async function resetPassword(req: Request, res: Response): Promise<void> {
+    try {
+        const email = field(req.body, 'email');
+        const otp = field(req.body, 'otp');
+        const password = field(req.body, 'password');
+        if (typeof email !== 'string' || typeof otp !== 'string' || typeof password !== 'string') {
+            res.status(400).json({ error: 'Email, verification code and new password are required.' });
+            return;
+        }
+        userService.validateEmail(email);
+        userService.validatePassword(password);
+        if (!/^\d{6}$/.test(otp)) { res.status(400).json({ error: 'Verification code must be exactly 6 digits.' }); return; }
+        if (!await authService.consumeOtp(email, otp)) { res.status(400).json({ error: 'Invalid or expired verification code.' }); return; }
+        await userService.resetUserPassword(email, password);
+        res.status(200).json({ message: 'Password reset successfully.' });
+    } catch (err) {
+        const message = err instanceof Error ? err.message : 'Unexpected error.';
+        if (message.includes('valid email') || message.includes('Password must') || message.includes('No account')) {
+            logAuthError(req, err, 400);
+            res.status(400).json({ error: message });
+        } else {
+            logAuthError(req, err, 500);
+            res.status(500).json({ error: 'Internal server error.' });
+        }
+    }
 }

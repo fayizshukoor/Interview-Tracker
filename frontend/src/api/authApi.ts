@@ -30,6 +30,16 @@ export async function logout(refreshToken: string): Promise<void> {
     await client.post('/auth/logout', { refreshToken });
 }
 
+export async function forgotPassword(email: string): Promise<{ message: string; otp?: string }> {
+    const response = await client.post<{ message: string; otp?: string }>('/auth/forgot-password', { email });
+    return response.data;
+}
+
+export async function resetPassword(email: string, otp: string, password: string): Promise<{ message: string }> {
+    const response = await client.post<{ message: string }>('/auth/reset-password', { email, otp, password });
+    return response.data;
+}
+
 export async function fetchCurrentUser(): Promise<User> {
     const response = await client.get<User>('/auth/me');
     return response.data;

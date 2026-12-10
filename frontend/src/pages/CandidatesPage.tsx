@@ -28,7 +28,8 @@ export default function CandidatesPage() {
     fetchCandidates();
   }, []);
 
-  async function handleAddCandidate() {
+  async function handleAddCandidate(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
     if (!name.trim()) return;
 
     setSubmitting(true);
@@ -45,71 +46,123 @@ export default function CandidatesPage() {
   }
 
   return (
-    <div style={{ padding: '2rem', maxWidth: '700px', margin: '0 auto' }}>
-      <h1>Candidates</h1>
-
-      {/* Add candidate form */}
-      <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1.5rem' }}>
-        <input
-          type="text"
-          placeholder="Candidate name"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && handleAddCandidate()}
-          disabled={submitting}
-          style={{ flex: 1, padding: '0.5rem', fontSize: '1rem' }}
-        />
-        <button
-          onClick={handleAddCandidate}
-          disabled={submitting || !name.trim()}
-          style={{ padding: '0.5rem 1rem', fontSize: '1rem' }}
-        >
-          {submitting ? 'Adding…' : 'Add Candidate'}
-        </button>
+    <div style={{ maxWidth: 760, margin: '0 auto', display: 'grid', gap: '1.25rem' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem' }}>
+        <div>
+          <h1 className="page-title" style={{ marginBottom: '0.2rem' }}>Candidates</h1>
+          <p style={{ margin: 0, opacity: 0.75, fontSize: '0.95rem' }}>
+            Add and manage candidates for your upcoming interviews.
+          </p>
+        </div>
+        {!loading && !error && (
+          <span
+            style={{
+              padding: '0.35rem 0.85rem',
+              borderRadius: 999,
+              fontSize: '0.85rem',
+              fontWeight: 600,
+              background: 'rgba(99, 102, 241, 0.14)',
+              color: '#6366f1',
+              border: '1px solid rgba(99, 102, 241, 0.25)',
+            }}
+          >
+            {candidates.length} {candidates.length === 1 ? 'Candidate' : 'Candidates'}
+          </span>
+        )}
       </div>
 
-      {submitError && (
-        <p style={{ color: 'red', marginBottom: '1rem' }}>{submitError}</p>
-      )}
+      <div className="card">
+        <form onSubmit={handleAddCandidate} style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+          <input
+            className="input"
+            type="text"
+            placeholder="Enter candidate full name…"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            disabled={submitting}
+            style={{ flex: '1 1 240px' }}
+          />
+          <button
+            type="submit"
+            className="btn btn-primary"
+            disabled={submitting || !name.trim()}
+          >
+            {submitting ? 'Adding…' : '+ Add Candidate'}
+          </button>
+        </form>
 
-      {/* Candidate list */}
-      {loading && <p>Loading candidates…</p>}
+        {submitError && (
+          <div className="alert alert-error" style={{ marginTop: '0.85rem', marginBottom: 0 }}>
+            {submitError}
+          </div>
+        )}
+      </div>
 
-      {!loading && error && <p style={{ color: 'red' }}>{error}</p>}
+      <div className="card">
+        {loading && <p style={{ margin: 0, opacity: 0.75 }}>Loading candidates…</p>}
 
-      {!loading && !error && candidates.length === 0 && (
-        <p>No candidates yet. Add one above.</p>
-      )}
+        {!loading && error && (
+          <div className="alert alert-error" style={{ margin: 0 }}>{error}</div>
+        )}
 
-      {!loading && !error && candidates.length > 0 && (
-        <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-          <thead>
-            <tr>
-              <th style={thStyle}>Name</th>
-              <th style={thStyle}>Added</th>
-            </tr>
-          </thead>
-          <tbody>
-            {candidates.map((c) => (
-              <tr key={c.id}>
-                <td style={tdStyle}>{c.name}</td>
-                <td style={tdStyle}>{new Date(c.createdAt).toLocaleDateString()}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
+        {!loading && !error && candidates.length === 0 && (
+          <div style={{ textAlign: 'center', padding: '1.5rem 0.5rem', opacity: 0.75 }}>
+            <p style={{ margin: 0, fontWeight: 500 }}>No candidates yet.</p>
+            <p style={{ margin: '0.25rem 0 0', fontSize: '0.9rem' }}>
+              Add your first candidate above to get started.
+            </p>
+          </div>
+        )}
+
+        {!loading && !error && candidates.length > 0 && (
+          <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: '0.65rem' }}>
+            {candidates.map((c) => {
+              const initial = c.name.trim().charAt(0).toUpperCase() || '?';
+              return (
+                <li
+                  key={c.id}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '0.85rem',
+                    padding: '0.75rem 0.9rem',
+                    borderRadius: '0.65rem',
+                    border: '1px solid rgba(148, 163, 184, 0.22)',
+                    background: 'rgba(148, 163, 184, 0.05)',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', minWidth: 0 }}>
+                    <span
+                      style={{
+                        width: 36,
+                        height: 36,
+                        borderRadius: '50%',
+                        background: 'linear-gradient(135deg, #6366f1, #8b5cf6)',
+                        color: '#fff',
+                        fontWeight: 700,
+                        fontSize: '0.95rem',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0,
+                      }}
+                    >
+                      {initial}
+                    </span>
+                    <span style={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {c.name}
+                    </span>
+                  </div>
+                  <span style={{ fontSize: '0.82rem', opacity: 0.7, flexShrink: 0 }}>
+                    Added {new Date(c.createdAt).toLocaleDateString()}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
     </div>
   );
 }
-
-const thStyle: React.CSSProperties = {
-  textAlign: 'left',
-  padding: '0.5rem',
-  borderBottom: '2px solid #ccc',
-};
-
-const tdStyle: React.CSSProperties = {
-  padding: '0.5rem',
-  borderBottom: '1px solid #eee',
-};

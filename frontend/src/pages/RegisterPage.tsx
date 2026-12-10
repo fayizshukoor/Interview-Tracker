@@ -4,6 +4,7 @@ import { useAuth } from '../hooks/useAuth';
 import { requestOtp } from '../api/authApi';
 import { getApiErrorMessage } from '../api/client';
 import { validateEmail, validatePassword } from '../utils/authValidation';
+import PasswordToggleButton from '../components/PasswordToggleButton';
 
 export default function RegisterPage() {
     const { register, user, loading } = useAuth();
@@ -14,6 +15,7 @@ export default function RegisterPage() {
     const [showPassword, setShowPassword] = useState(false);
     const [otp, setOtp] = useState('');
     const [otpSent, setOtpSent] = useState(false);
+    const [otpSending, setOtpSending] = useState(false);
     const [otpToast, setOtpToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [submitting, setSubmitting] = useState(false);
@@ -54,6 +56,7 @@ export default function RegisterPage() {
     }
 
     async function handleRequestOtp() {
+        if (otpSending) return;
         setError(null);
         setOtpToast(null);
         const emailError = validateEmail(email);
@@ -62,16 +65,28 @@ export default function RegisterPage() {
             setOtpToast({ type: 'error', message: emailError });
             return;
         }
+        setOtpSending(true);
+        const startedAt = Date.now();
         try {
             const trimmedEmail = email.trim();
             const result = await requestOtp(trimmedEmail);
+            const elapsed = Date.now() - startedAt;
+            if (elapsed < 400) {
+                await new Promise((resolve) => window.setTimeout(resolve, 400 - elapsed));
+            }
             setOtpSent(true);
             if (result.otp) setOtp(result.otp);
             setOtpToast({ type: 'success', message: `Verification code sent to ${trimmedEmail}.` });
         } catch (err: unknown) {
+            const elapsed = Date.now() - startedAt;
+            if (elapsed < 400) {
+                await new Promise((resolve) => window.setTimeout(resolve, 400 - elapsed));
+            }
             const message = getApiErrorMessage(err, 'Unable to send verification code.');
             setError(message);
             setOtpToast({ type: 'error', message });
+        } finally {
+            setOtpSending(false);
         }
     }
 
@@ -81,23 +96,18 @@ export default function RegisterPage() {
                 <div
                     role="status"
                     aria-live="polite"
-                    className={`alert ${otpToast.type === 'success' ? 'alert-success' : 'alert-error'}`}
-                    style={{
-                        position: 'fixed',
-                        top: '1rem',
-                        right: '1rem',
-                        zIndex: 1000,
-                        maxWidth: 360,
-                        boxShadow: '0 8px 24px rgba(0, 0, 0, 0.25)',
-                    }}
+                    className={`alert otp-toast ${otpToast.type === 'success' ? 'alert-success' : 'alert-error'}`}
                 >
                     {otpToast.message}
                 </div>
             )}
-            <div className="card" style={{ maxWidth: 480, margin: '0 auto' }}>
-            <h1>Register</h1>
-            <p>Create an account to keep your interview data private.</p>
-            <form onSubmit={handleSubmit} style={{ display: 'grid', gap: '1rem' }}>
+            <div className="auth-wrapper">
+                <div className="card auth-card">
+                    <div className="auth-header">
+                        <h1>Create account</h1>
+                        <p>Keep your interview data private and organized.</p>
+                    </div>
+                    <form onSubmit={handleSubmit} noValidate style={{ display: 'grid', gap: '1rem' }}>
                 <label className="form-group">
                     <span className="form-label">Name</span>
                     <input
@@ -122,9 +132,12 @@ export default function RegisterPage() {
                     />
                 </label>
 
-                <button type="button" className="btn" onClick={handleRequestOtp} disabled={submitting || !email}>
-                    {otpSent ? 'Resend verification code' : 'Send verification code'}
-                </button>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                    <button type="button" className="btn" onClick={handleRequestOtp} disabled={submitting || otpSending || !email} style={{ flex: 1 }}>
+                        {otpSent ? 'Resend verification code' : 'Send verification code'}
+                    </button>
+                    {otpSending && <span className="otp-spinner" aria-label="Sending verification code" />}
+                </div>
 
                 <label className="form-group">
                     <span className="form-label">Email verification code</span>
@@ -141,25 +154,28 @@ export default function RegisterPage() {
                             onChange={(event) => setPassword(event.target.value)}
                             required
                             disabled={submitting}
-                            style={{ paddingRight: '3rem' }}
+                            style={{ paddingRight: '2.75rem' }}
                         />
-                        <button type="button" onClick={() => setShowPassword((visible) => !visible)} disabled={submitting} aria-label={showPassword ? 'Hide password' : 'Show password'} style={{ position: 'absolute', right: '0.5rem', top: '50%', transform: 'translateY(-50%)', border: 0, background: 'transparent', cursor: 'pointer', fontSize: '1.1rem' }}>
-                            {showPassword ? '◉' : '◌'}
-                        </button>
+                        <PasswordToggleButton
+                            visible={showPassword}
+                            disabled={submitting}
+                            onToggle={() => setShowPassword((visible) => !visible)}
+                        />
                     </div>
                 </label>
 
-                {error && <p style={{ color: 'red' }}>{error}</p>}
+                {error && <div className="alert alert-error" style={{ margin: 0 }}>{error}</div>}
 
-                <button type="submit" className="btn btn-primary" disabled={submitting}>
+                <button type="submit" className="btn btn-primary" disabled={submitting} style={{ width: '100%' }}>
                     {submitting ? 'Creating account…' : 'Create account'}
                 </button>
             </form>
 
-            <p style={{ marginTop: '1rem' }}>
+            <p style={{ marginTop: '1.25rem', marginBottom: 0, fontSize: '0.92rem' }}>
                 Already have an account? <Link to="/login">Sign in</Link>.
             </p>
-        </div>
+                </div>
+            </div>
         </>
     );
 }

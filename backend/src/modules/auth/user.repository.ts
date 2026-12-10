@@ -63,3 +63,12 @@ export async function getPasswordHashByEmail(email: string): Promise<string | nu
 
     return rows[0]?.password_hash ?? null;
 }
+
+export async function updatePassword(userId: string, passwordHash: string): Promise<void> {
+    await pool.query(
+        `UPDATE users
+     SET password_hash = $1, updated_at = now()
+     WHERE id = $2`,
+        [passwordHash, userId],
+    );
+}

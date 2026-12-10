@@ -9,6 +9,7 @@ import InterviewPage from '../pages/InterviewPage';
 import ReviewSummaryPage from '../pages/ReviewSummaryPage';
 import LoginPage from '../pages/LoginPage';
 import RegisterPage from '../pages/RegisterPage';
+import ForgotPasswordPage from '../pages/ForgotPasswordPage';
 import NotFoundPage from '../pages/NotFoundPage';
 import ProtectedRoute from '../components/ProtectedRoute';
 
@@ -25,6 +26,7 @@ const router = createBrowserRouter([
       { path: '/reviews/:reviewId/summary', element: <ProtectedRoute><ReviewSummaryPage /></ProtectedRoute> },
       { path: '/login', element: <LoginPage /> },
       { path: '/register', element: <RegisterPage /> },
+      { path: '/forgot-password', element: <ForgotPasswordPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

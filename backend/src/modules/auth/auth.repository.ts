@@ -39,6 +39,10 @@ export async function revokeFamily(familyId: string): Promise<void> {
     await pool.query(`UPDATE refresh_tokens SET revoked_at = COALESCE(revoked_at, now()) WHERE family_id = $1`, [familyId]);
 }
 
+export async function revokeAllForUser(userId: string): Promise<void> {
+    await pool.query(`UPDATE refresh_tokens SET revoked_at = COALESCE(revoked_at, now()) WHERE user_id = $1`, [userId]);
+}
+
 export async function createOtp(email: string, codeHash: string, expiresAt: Date): Promise<void> {
     await pool.query(`INSERT INTO email_verification_otps (email, code_hash, expires_at) VALUES ($1, $2, $3)`, [email, codeHash, expiresAt]);
 }
