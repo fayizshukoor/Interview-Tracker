@@ -3,6 +3,7 @@ import type { User } from '../../types/index.js';
 
 interface UserRow {
     id: string;
+    name: string | null;
     email: string;
     password_hash: string;
     created_at: Date;
@@ -12,18 +13,19 @@ interface UserRow {
 function toUser(row: UserRow): User {
     return {
         id: row.id,
+        name: row.name,
         email: row.email,
         createdAt: row.created_at,
         updatedAt: row.updated_at,
     };
 }
 
-export async function create(email: string, passwordHash: string): Promise<User> {
+export async function create(name: string, email: string, passwordHash: string): Promise<User> {
     const { rows } = await pool.query<UserRow>(
-        `INSERT INTO users (email, password_hash)
-     VALUES ($1, $2)
-     RETURNING id, email, password_hash, created_at, updated_at`,
-        [email, passwordHash],
+        `INSERT INTO users (name, email, password_hash)
+     VALUES ($1, $2, $3)
+     RETURNING id, name, email, password_hash, created_at, updated_at`,
+        [name, email, passwordHash],
     );
 
     return toUser(rows[0]!);
@@ -31,7 +33,7 @@ export async function create(email: string, passwordHash: string): Promise<User>
 
 export async function findByEmail(email: string): Promise<User | null> {
     const { rows } = await pool.query<UserRow>(
-        `SELECT id, email, password_hash, created_at, updated_at
+        `SELECT id, name, email, password_hash, created_at, updated_at
      FROM users
      WHERE email = $1`,
         [email],
@@ -42,7 +44,7 @@ export async function findByEmail(email: string): Promise<User | null> {
 
 export async function findById(id: string): Promise<User | null> {
     const { rows } = await pool.query<UserRow>(
-        `SELECT id, email, password_hash, created_at, updated_at
+        `SELECT id, name, email, password_hash, created_at, updated_at
      FROM users
      WHERE id = $1`,
         [id],

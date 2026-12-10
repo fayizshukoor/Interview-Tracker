@@ -6,8 +6,8 @@ export async function login(email: string, password: string): Promise<AuthRespon
     return response.data;
 }
 
-export async function register(email: string, password: string, otp: string): Promise<AuthResponse> {
-    const response = await client.post<AuthResponse>('/auth/register', { email, password, otp });
+export async function register(name: string, email: string, password: string, otp: string): Promise<AuthResponse> {
+    const response = await client.post<AuthResponse>('/auth/register', { name, email, password, otp });
     return response.data;
 }
 
@@ -16,8 +16,8 @@ export async function requestOtp(email: string): Promise<{ otp?: string }> {
     return response.data;
 }
 
-export async function registerWithOtp(email: string, password: string, otp: string): Promise<AuthResponse> {
-    const response = await client.post<AuthResponse>('/auth/register', { email, password, otp });
+export async function registerWithOtp(name: string, email: string, password: string, otp: string): Promise<AuthResponse> {
+    const response = await client.post<AuthResponse>('/auth/register', { name, email, password, otp });
     return response.data;
 }
 

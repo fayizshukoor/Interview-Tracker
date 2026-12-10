@@ -1,5 +1,5 @@
 import { NavLink, Outlet } from 'react-router-dom';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../hooks/useAuth';
 
 const publicLinks = [{ to: '/', label: 'Home' }];
@@ -13,7 +13,22 @@ const protectedLinks = [
 export default function MainLayout() {
   const { user, logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
+  const profileMenuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!profileMenuOpen) return;
+    function handleOutsideClick(event: MouseEvent) {
+      if (profileMenuRef.current && !profileMenuRef.current.contains(event.target as Node)) {
+        setProfileMenuOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handleOutsideClick);
+    return () => document.removeEventListener('mousedown', handleOutsideClick);
+  }, [profileMenuOpen]);
+
+  const avatarInitial = (user?.name?.trim() || user?.email || '?').charAt(0).toUpperCase();
 
   return (
     <div className="app-shell">
@@ -63,13 +78,64 @@ export default function MainLayout() {
             ))}
 
           {user ? (
-            <button
-              type="button"
-              onClick={() => { setMenuOpen(false); setLogoutConfirmOpen(true); }}
-              className="nav-link nav-logout"
-            >
-              Logout
-            </button>
+            <div ref={profileMenuRef} style={{ position: 'relative' }}>
+              <button
+                type="button"
+                aria-label="Account menu"
+                aria-expanded={profileMenuOpen}
+                onClick={() => setProfileMenuOpen((open) => !open)}
+                style={{
+                  width: 36,
+                  height: 36,
+                  borderRadius: '50%',
+                  border: '1px solid rgba(255, 255, 255, 0.25)',
+                  background: 'var(--primary, #6366f1)',
+                  color: '#fff',
+                  fontWeight: 700,
+                  fontSize: '0.95rem',
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                {avatarInitial}
+              </button>
+
+              {profileMenuOpen && (
+                <div
+                  className="card"
+                  style={{
+                    position: 'absolute',
+                    right: 0,
+                    top: 'calc(100% + 0.5rem)',
+                    minWidth: 220,
+                    padding: '0.75rem',
+                    zIndex: 1000,
+                    boxShadow: '0 10px 28px rgba(0, 0, 0, 0.3)',
+                    display: 'grid',
+                    gap: '0.5rem',
+                  }}
+                >
+                  <div style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.12)', paddingBottom: '0.5rem' }}>
+                    {user.name && <div style={{ fontWeight: 600 }}>{user.name}</div>}
+                    <div style={{ fontSize: '0.85rem', opacity: 0.8, wordBreak: 'break-word' }}>{user.email}</div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProfileMenuOpen(false);
+                      setMenuOpen(false);
+                      setLogoutConfirmOpen(true);
+                    }}
+                    className="btn btn-danger-solid"
+                    style={{ width: '100%' }}
+                  >
+                    Logout
+                  </button>
+                </div>
+              )}
+            </div>
           ) : (
             <>
               <NavLink

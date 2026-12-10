@@ -11,7 +11,8 @@ export const pool = new Pool({
   ssl: useSsl ? { rejectUnauthorized: false } : undefined,
   max: 10,              // maximum number of connections in the pool
   idleTimeoutMillis: 30_000,  // close idle connections after 30 s
-  connectionTimeoutMillis: 5_000, // fail fast if a connection can't be acquired in 5 s
+  connectionTimeoutMillis: 15_000, // allow time for cold/idle DB connections to wake up
+  keepAlive: true,
 });
 
 // Surface connection errors early rather than silently at first query

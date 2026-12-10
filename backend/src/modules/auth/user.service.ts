@@ -21,14 +21,22 @@ export function validatePassword(password: string): void {
     if (password.length > 128) throw new Error('Password must be 128 characters or fewer.');
 }
 
-export function validateRegistration(email: string, password: string): string {
-    const normalizedEmail = validateEmail(email);
-    validatePassword(password);
-    return normalizedEmail;
+export function validateName(name: string): string {
+    const trimmed = name.trim();
+    if (!trimmed) throw new Error('Name is required.');
+    if (trimmed.length > 100) throw new Error('Name must be 100 characters or fewer.');
+    return trimmed;
 }
 
-export async function registerUser(email: string, password: string): Promise<User> {
-    const trimmedEmail = validateRegistration(email, password);
+export function validateRegistration(name: string, email: string, password: string): { name: string; email: string } {
+    const trimmedName = validateName(name);
+    const normalizedEmail = validateEmail(email);
+    validatePassword(password);
+    return { name: trimmedName, email: normalizedEmail };
+}
+
+export async function registerUser(name: string, email: string, password: string): Promise<User> {
+    const { name: trimmedName, email: trimmedEmail } = validateRegistration(name, email, password);
 
     const existing = await userRepository.findByEmail(trimmedEmail);
     if (existing) {
@@ -36,7 +44,7 @@ export async function registerUser(email: string, password: string): Promise<Use
     }
 
     const passwordHash = await bcrypt.hash(password, 10);
-    return userRepository.create(trimmedEmail, passwordHash);
+    return userRepository.create(trimmedName, trimmedEmail, passwordHash);
 }
 
 export async function authenticateUser(email: string, password: string): Promise<User> {

@@ -2,11 +2,11 @@ import type { Request, Response } from 'express';
 import * as userService from './user.service.js';
 import * as authService from './auth.service.js';
 
-function publicUser(user: { id: string; email: string }) {
-    return { id: user.id, email: user.email };
+function publicUser(user: { id: string; name?: string | null; email: string }) {
+    return { id: user.id, name: user.name ?? null, email: user.email };
 }
 
-function sendAuthResponse(res: Response, status: number, user: { id: string; email: string }, tokens: authService.AuthTokens): void {
+function sendAuthResponse(res: Response, status: number, user: { id: string; name?: string | null; email: string }, tokens: authService.AuthTokens): void {
     res.status(status).json({ accessToken: tokens.accessToken, refreshToken: tokens.refreshToken, user: publicUser(user) });
 }
 
@@ -53,19 +53,20 @@ export async function verifyOtp(req: Request, res: Response): Promise<void> {
 
 export async function register(req: Request, res: Response): Promise<void> {
     try {
+        const name = field(req.body, 'name');
         const email = field(req.body, 'email');
         const password = field(req.body, 'password');
         const otp = field(req.body, 'otp');
-        if (typeof email !== 'string' || typeof password !== 'string' || typeof otp !== 'string') { res.status(400).json({ error: 'Email, password and verification code are required.' }); return; }
-        userService.validateRegistration(email, password);
+        if (typeof name !== 'string' || typeof email !== 'string' || typeof password !== 'string' || typeof otp !== 'string') { res.status(400).json({ error: 'Name, email, password and verification code are required.' }); return; }
+        userService.validateRegistration(name, email, password);
         if (!/^\d{6}$/.test(otp)) { res.status(400).json({ error: 'Verification code must be exactly 6 digits.' }); return; }
         if (!await authService.consumeOtp(email, otp)) { res.status(400).json({ error: 'Invalid or expired verification code.' }); return; }
-        const user = await userService.registerUser(email, password);
+        const user = await userService.registerUser(name, email, password);
         sendAuthResponse(res, 201, user, await authService.issueTokens(user));
     } catch (err) {
         const message = err instanceof Error ? err.message : 'Unexpected error.';
         if (isDatabaseUniqueViolation(err) || message.includes('Email is already in use')) { logAuthError(req, err, 409); res.status(409).json({ error: 'Email is already in use.' }); }
-        else if (message.includes('valid email') || message.includes('Password must') || message.includes('required')) { logAuthError(req, err, 400); res.status(400).json({ error: message }); }
+        else if (message.includes('valid email') || message.includes('Password must') || message.includes('Name must') || message.includes('required')) { logAuthError(req, err, 400); res.status(400).json({ error: message }); }
         else { logAuthError(req, err, 500); res.status(500).json({ error: 'Internal server error.' }); }
     }
 }
@@ -93,8 +94,14 @@ export async function refresh(req: Request, res: Response): Promise<void> {
         const result = await authService.rotateRefreshToken(refreshToken);
         sendAuthResponse(res, 200, result.user, result.tokens);
     } catch (err) {
-        logAuthError(req, err, 401);
-        res.status(401).json({ error: err instanceof Error ? err.message : 'Invalid refresh token.' });
+        const message = err instanceof Error ? err.message : 'Unexpected error.';
+        if (message.toLowerCase().includes('refresh token')) {
+            logAuthError(req, err, 401);
+            res.status(401).json({ error: message });
+        } else {
+            logAuthError(req, err, 500);
+            res.status(500).json({ error: 'Internal server error.' });
+        }
     }
 }
 
